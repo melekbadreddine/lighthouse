@@ -1,0 +1,24 @@
+.build/
+/TestResults/
+testResults.xml
+*.log
+*.tmp
+
+# Foundry output and state
+deploy/signoz/pours/
+**/pours/
+casting.yaml.lock
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Package and coverage artifacts
+coverage.xml
+*.zip
+*.tar.gz

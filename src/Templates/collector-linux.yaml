@@ -1,0 +1,91 @@
+receivers:
+  hostmetrics:
+    collection_interval: 60s
+    root_path: /
+    scrapers:
+      cpu:
+      memory:
+      disk:
+      filesystem:
+        metrics:
+          system.filesystem.utilization:
+            enabled: true
+      network:
+      load:
+      paging:
+      process:
+        mute_process_all_errors: true
+      processes:
+      system:
+
+  journald:
+    start_at: end
+    priority: info
+    storage: file_storage
+    convert_to_semantic_conventions: true
+
+__FILELOG_RECEIVER__
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 75
+    spike_limit_percentage: 20
+
+  resource:
+    attributes:
+      - key: host.name
+        value: __HOST_NAME__
+        action: upsert
+      - key: os.type
+        value: 'linux'
+        action: upsert
+      - key: deployment.environment
+        value: __ENVIRONMENT__
+        action: upsert
+      - key: environment
+        value: __ENVIRONMENT__
+        action: upsert
+      - key: service.name
+        value: 'lighthouse-agent'
+        action: upsert
+      - key: service.namespace
+        value: 'lighthouse'
+        action: upsert
+
+  batch:
+    timeout: 5s
+    send_batch_size: 8192
+
+exporters:
+  otlp:
+    endpoint: __OTLP_ENDPOINT__
+    tls:
+      insecure: __OTLP_INSECURE__
+    compression: gzip
+    timeout: 10s
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 300s
+
+extensions:
+  health_check:
+    endpoint: __HEALTH_CHECK_ENDPOINT__
+
+  file_storage:
+    directory: __STATE_DIRECTORY__
+    create_directory: true
+
+service:
+  extensions: [health_check, file_storage]
+  pipelines:
+    metrics:
+      receivers: [hostmetrics]
+      processors: [memory_limiter, resource, batch]
+      exporters: [otlp]
+    logs:
+      receivers: [journald__LOG_RECEIVER_SUFFIX__]
+      processors: [memory_limiter, resource, batch]
+      exporters: [otlp]

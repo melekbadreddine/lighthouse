@@ -1,0 +1,38 @@
+name: Setup PowerShell
+
+description: Install the pinned PowerShell 7.6.11 runtime with checksum verification.
+
+runs:
+  using: composite
+  steps:
+    - name: Install PowerShell on Linux
+      if: runner.os == 'Linux'
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/build/install-pwsh.sh"
+
+    - name: Install PowerShell on Windows
+      if: runner.os == 'Windows'
+      shell: powershell
+      run: '& "$env:GITHUB_ACTION_PATH\build\Install-PowerShell.ps1"'
+
+    - name: Verify PowerShell version
+      shell: pwsh
+      run: |
+        $expected = '7.6.11'
+        $candidate = if ($IsWindows) {
+            Join-Path -Path $env:RUNNER_TOOL_CACHE -ChildPath "pwsh/$expected/pwsh.exe"
+        }
+        else {
+            Join-Path -Path $env:RUNNER_TOOL_CACHE -ChildPath "pwsh/$expected/pwsh"
+        }
+
+        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+            throw "PowerShell $expected was not installed at '$candidate'."
+        }
+
+        $actual = & $candidate -NoLogo -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+        if ($actual -ne $expected) {
+            throw "Expected PowerShell $expected, found '$actual'."
+        }
+
+        Write-Output "PowerShell $actual is ready at $candidate."
