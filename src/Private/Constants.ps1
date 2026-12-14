@@ -9,6 +9,14 @@ $script:LighthouseVersions = [ordered]@{
     PowerShell       = '7.6.11'
 }
 
+$script:LighthouseImageReferences = [ordered]@{
+    Signoz          = 'signoz/signoz:v0.154.0'
+    Ingester        = 'signoz/signoz-otel-collector:v0.144.20'
+    TelemetryStore  = 'clickhouse/clickhouse-server:25.12.5'
+    TelemetryKeeper = 'clickhouse/clickhouse-keeper:25.12.5'
+    MetaStore       = 'postgres:16.16'
+}
+
 $script:LighthouseCollectorAssets = @{
     'linux-amd64'   = [pscustomobject]@{
         FileName     = 'otelcol-contrib_0.167.0_linux_amd64.tar.gz'

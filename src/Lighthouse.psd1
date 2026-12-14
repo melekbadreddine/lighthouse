@@ -11,6 +11,8 @@
 
     FunctionsToExport = @(
         'Get-LighthouseStatus'
+        'Start-LighthouseStack'
+        'Stop-LighthouseStack'
     )
 
     CmdletsToExport   = @()

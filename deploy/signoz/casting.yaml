@@ -1,0 +1,55 @@
+apiVersion: v1alpha1
+kind: Installation
+metadata:
+  name: signoz
+spec:
+  deployment:
+    mode: docker
+    flavor: compose
+
+  # Every image is pinned. Foundry's defaults for SigNoz and the ingester use
+  # the mutable "latest" tag, so they must be overridden here.
+  signoz:
+    spec:
+      image: signoz/signoz:v0.154.0
+      version: v0.154.0
+
+  ingester:
+    spec:
+      image: signoz/signoz-otel-collector:v0.144.20
+      version: v0.144.20
+
+  telemetrystore:
+    kind: clickhouse
+    spec:
+      image: clickhouse/clickhouse-server:25.12.5
+      version: 25.12.5
+
+  telemetrykeeper:
+    kind: clickhousekeeper
+    spec:
+      image: clickhouse/clickhouse-keeper:25.12.5
+      version: 25.12.5
+
+  metastore:
+    kind: postgres
+    spec:
+      image: postgres:16.16
+      version: 16.16
+
+  # Foundry publishes these ports on all interfaces by default. Keep the SigNoz
+  # UI on loopback and publish only OTLP for remote agents. ClickHouse,
+  # Keeper, and PostgreSQL remain internal to the Compose network.
+  patches:
+    - type: jsonpatch
+      target: deployment/compose.yaml
+      operations:
+        - op: replace
+          path: /services/signoz-signoz-0/ports
+          value:
+            - "127.0.0.1:8080:8080"
+        - op: replace
+          path: /services/ingester/ports
+          value:
+            - "0.0.0.0:4317:4317"
+            - "0.0.0.0:4318:4318"

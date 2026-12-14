@@ -3,6 +3,7 @@
 Set-StrictMode -Version Latest
 
 $script:LighthouseModuleRoot = $PSScriptRoot
+$script:LighthouseRepositoryRoot = Split-Path -Path $PSScriptRoot -Parent
 
 foreach ($folderName in @('Private', 'Public')) {
     $folderPath = Join-Path -Path $PSScriptRoot -ChildPath $folderName

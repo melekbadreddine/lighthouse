@@ -9,9 +9,9 @@ Lighthouse monitors Windows and Linux hosts with OpenTelemetry Collector Contrib
 self-hosted SigNoz stack deployed through SigNoz Foundry. A PowerShell 7.6 module manages
 the stack, agents, status checks, dashboards, and alerts.
 
-> Status: Phase 1 of 6. The module foundation, pinned versions, collector configuration
-> rendering, and CI are in place. Stack, agent, dashboard, and release commands land in
-> the following phases.
+> Status: Phase 2 of 6. The module foundation, pinned collector configuration, CI, and the
+> pinned SigNoz stack deployment are in place. Agent, status, dashboard, and release commands
+> land in the following phases.
 
 ## Architecture
 
@@ -44,8 +44,9 @@ flowchart LR
 ```
 
 ClickHouse and PostgreSQL are internal to the Compose network and are not published on the
-host. The SigNoz UI and OTLP ingestion ports are documented and configurable in the security
-guide added in Phase 2.
+host. The SigNoz UI binds to loopback by default; OTLP ingestion listens on `4317` and `4318`
+for remote agents. See [Security](docs/security.md) before exposing either service beyond a
+trusted network.
 
 ## Repository layout
 
@@ -57,7 +58,7 @@ src/
   Private/                     # internal helpers
   Templates/                   # collector YAML templates
   Assets/                      # dashboards and alerts as code (Phase 5)
-deploy/signoz/                 # Foundry casting and hardened examples
+deploy/signoz/                 # pinned Foundry casting and deployment guide
 build/                         # pinned CI and validation scripts
 tests/                         # Pester 5 tests
 docs/                          # architecture, remote setup, security, screenshots
@@ -81,19 +82,38 @@ docs/                          # architecture, remote setup, security, screensho
 Every download is version-pinned and verified against a SHA-256 checksum. No component uses
 the `latest` tag.
 
-## Current usage
+## Quick start
+
+Start the pinned SigNoz stack on a Linux Docker host or WSL 2:
 
 ```powershell
 Import-Module ./src/Lighthouse.psd1
+Start-LighthouseStack
 Get-LighthouseStatus | Format-List
 ```
 
-Planned commands:
+The UI is available at `http://127.0.0.1:8080`. Remote agents send OTLP to the host on
+`4317` (gRPC) or `4318` (HTTP). Stop the stack without deleting telemetry:
+
+```powershell
+Stop-LighthouseStack
+```
+
+Use `Stop-LighthouseStack -RemoveVolumes -Confirm` to delete all telemetry volumes.
+
+Deployment details, generated output, and manual Foundry commands are in
+[deploy/signoz/README.md](deploy/signoz/README.md). Network hardening is covered in
+[docs/security.md](docs/security.md).
+
+Available commands:
 
 - `Start-LighthouseStack` / `Stop-LighthouseStack`
+- `Get-LighthouseStatus`
+
+Planned commands:
+
 - `Install-LighthouseAgent` / `Uninstall-LighthouseAgent`
 - `Test-Lighthouse`
-- `Get-LighthouseStatus`
 - `Publish-LighthouseAssets`
 
 ## Telemetry
@@ -108,7 +128,8 @@ System, and Security event logs. Every record is tagged with `host.name`, `os.ty
 Install PowerShell 7.6.11, Pester 5.7.1, and PSScriptAnalyzer 1.24.0, then run:
 
 ```powershell
-$violations = Invoke-ScriptAnalyzer -Path ./src, ./tests -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+$files = Get-ChildItem -Path @('./src', './tests', './build') -Recurse -File -Include *.ps1, *.psm1, *.psd1
+$violations = $files | Invoke-ScriptAnalyzer -Settings ./PSScriptAnalyzerSettings.psd1
 if ($violations) { $violations | Format-Table -AutoSize }
 
 Invoke-Pester -Path ./tests -CI -Output Detailed
@@ -125,11 +146,17 @@ CI runs lint, tests, and collector configuration validation on both `ubuntu-late
 
 ## Security baseline
 
-- ClickHouse is never published on a host port.
+- Only ports `8080`, `4317`, and `4318` are published; ClickHouse, Keeper, and PostgreSQL
+  stay on the internal Compose network.
+- The SigNoz UI binds to `127.0.0.1` by default.
 - Downloads are pinned and checksum-verified.
+- Generated Foundry output is rejected if it contains a mutable image tag.
 - No secrets or generated Foundry output are committed.
 - System-changing commands support `-WhatIf` and `-Confirm`.
 - `Invoke-Expression` is not used.
+
+See [docs/security.md](docs/security.md) for firewall guidance, because Docker port
+publishing bypasses UFW's `INPUT` rules on Linux.
 
 ## Screenshots
 

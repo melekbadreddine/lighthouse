@@ -17,9 +17,11 @@ Describe 'Lighthouse module manifest' {
         $manifest.PowerShellVersion | Should -Be ([version]'7.6')
     }
 
-    It 'exports the status command' {
-        $command = Get-Command -Name Get-LighthouseStatus -Module Lighthouse -ErrorAction SilentlyContinue
-        $command | Should -Not -BeNullOrEmpty
+    It 'exports the stack and status commands' {
+        $commands = Get-Command -Module Lighthouse
+        $commands.Name | Should -Contain 'Get-LighthouseStatus'
+        $commands.Name | Should -Contain 'Start-LighthouseStack'
+        $commands.Name | Should -Contain 'Stop-LighthouseStack'
     }
 
     It 'returns module, platform, and pinned version status' {

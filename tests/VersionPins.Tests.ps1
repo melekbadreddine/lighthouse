@@ -17,6 +17,18 @@ Describe 'Pinned versions and assets' {
             $script:LighthouseVersions.PowerShell | Should -Be '7.6.11'
         }
 
+        It 'pins every container image reference' {
+            $script:LighthouseImageReferences.Signoz | Should -Be 'signoz/signoz:v0.154.0'
+            $script:LighthouseImageReferences.Ingester | Should -Be 'signoz/signoz-otel-collector:v0.144.20'
+            $script:LighthouseImageReferences.TelemetryStore | Should -Be 'clickhouse/clickhouse-server:25.12.5'
+            $script:LighthouseImageReferences.TelemetryKeeper | Should -Be 'clickhouse/clickhouse-keeper:25.12.5'
+            $script:LighthouseImageReferences.MetaStore | Should -Be 'postgres:16.16'
+
+            foreach ($image in $script:LighthouseImageReferences.Values) {
+                $image | Should -Not -Match '(?i):latest(@|$)'
+            }
+        }
+
         It 'never references latest or a moving branch' {
             foreach ($version in $script:LighthouseVersions.Values) {
                 $version | Should -Not -Match '(?i)latest|master|main'
